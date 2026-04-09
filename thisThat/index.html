@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThisThat - Make friends at KIET</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            height: 100vh;
+            font-family: Arial, sans-serif;
+            background: url("https://www.kiet.edu/assets/images/kiet/about/infra/A%20block%20Big.webp") no-repeat center center / cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+        }
+
+        .container {
+            position: relative;
+            background: rgba(0, 0, 0, 0.92);
+            padding: 32px 28px 28px;
+            border-radius: 18px;
+            text-align: center;
+            width: 420px;
+            color: lavender;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            border: 3px solid rgba(255, 255, 255, 0.07);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+            will-change: transform;
+        }
+
+        .orb {
+            position: absolute;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.35) 0%, transparent 70%);
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            transition: left 0.12s ease, top 0.12s ease;
+            top: 50%;
+            left: 50%;
+            z-index: 0;
+        }
+
+        .particles {
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .dot {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: rgba(102, 126, 234, 0.6);
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .content { position: relative; z-index: 1; }
+
+        h1 {
+            font-size: 22px;
+            margin-bottom: 6px;
+            letter-spacing: -0.3px;
+        }
+        .subtitle {
+            font-size: 12px;
+            color: rgba(200, 200, 255, 0.45);
+            margin-bottom: 24px;
+            font-style: italic;
+        }
+
+        input[type="email"] {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            margin-bottom: 14px;
+            outline: none;
+            background: rgba(255, 255, 255, 0.06);
+            color: lavender;
+            font-size: 14px;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        input[type="email"]::placeholder { color: rgba(200, 200, 255, 0.3); }
+        input[type="email"]:focus {
+            border-color: rgba(102, 126, 234, 0.7);
+            background: rgba(255, 255, 255, 0.09);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 8px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn:hover:not(.locked) { background: #5a67d8; }
+        .btn:active:not(.locked) { transform: scale(0.98); }
+        .btn.locked {
+            background: #2a2a2a;
+            color: #555;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        .btn.verified {
+            background: #22c55e;
+            color: white;
+            pointer-events: none;
+            cursor: default;
+        }
+
+        .error-msg {
+            font-size: 11px;
+            color: #ff7f7f;
+            margin-top: -8px;
+            margin-bottom: 10px;
+            min-height: 14px;
+            text-align: left;
+        }
+
+        .corner {
+            position: absolute;
+            width: 14px; height: 14px;
+            border-color: rgba(102, 126, 234, 0.4);
+            border-style: solid;
+            pointer-events: none;
+            transition: border-color 0.3s, width 0.3s, height 0.3s;
+        }
+        .corner.tl { top: 10px; left: 10px;  border-width: 1px 0 0 1px; border-radius: 3px 0 0 0; }
+        .corner.tr { top: 10px; right: 10px; border-width: 1px 1px 0 0; border-radius: 0 3px 0 0; }
+        .corner.bl { bottom: 10px; left: 10px;  border-width: 0 0 1px 1px; border-radius: 0 0 0 3px; }
+        .corner.br { bottom: 10px; right: 10px; border-width: 0 1px 1px 0; border-radius: 0 0 3px 0; }
+        .container:hover .corner {
+            width: 20px; height: 20px;
+            border-color: rgba(102, 126, 234, 0.8);
+        }
+
+        /* OTP styles */
+        .otp-section { display: none; animation: fadeSlide 0.35s ease; }
+        .otp-section.show { display: block; }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .otp-label {
+            font-size: 12px;
+            color: rgba(200, 200, 255, 0.55);
+            margin-bottom: 14px;
+            text-align: left;
+        }
+        .otp-label span { color: lavender; font-weight: 600; }
+
+        .otp-boxes {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+        .otp-box {
+            width: 58px;
+            height: 58px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(255,255,255,0.12);
+            background: rgba(255, 255, 255, 0.06);
+            color: lavender;
+            font-size: 22px;
+            font-weight: 600;
+            text-align: center;
+            outline: none;
+            caret-color: transparent;
+            transition: border-color 0.2s, background 0.2s, transform 0.15s;
+        }
+        .otp-box:focus {
+            border-color: rgba(102, 126, 234, 0.8);
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.06);
+        }
+        .otp-box.filled  { border-color: rgba(102, 126, 234, 0.5); }
+        .otp-box.success { border-color: #22c55e; background: rgba(34,197,94,0.1); transform: scale(1.08); }
+        .otp-box.error-box { border-color: #ff7f7f; background: rgba(255,127,127,0.08); }
+
+        .resend {
+            font-size: 11px;
+            color: rgba(200, 200, 255, 0.35);
+            margin-bottom: 16px;
+            text-align: left;
+        }
+        .resend span {
+            color: rgba(102, 126, 234, 0.8);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .resend span:hover { color: #667eea; }
+
+        .change-email-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 18px;
+            font-size: 12px;
+            color: rgba(200, 200, 255, 0.4);
+        }
+        .change-email-row span.link {
+            color: rgba(102, 126, 234, 0.85);
+            cursor: pointer;
+            text-decoration: underline;
+            font-weight: 500;
+        }
+        .change-email-row span.link:hover { color: #667eea; }
+
+        .email-step { transition: opacity 0.25s; }
+    </style>
+</head>
+<body>
+
+<div class="overlay"></div>
+
+<div class="container" id="card">
+    <div class="orb" id="orb"></div>
+    <div class="particles" id="particles"></div>
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <div class="content">
+        <h1>ThisThat</h1>
+        <p class="subtitle">make friends at KIET, anonymously</p>
+
+        <!-- Step 1: Email -->
+        <div class="email-step" id="emailStep">
+            <input type="email" id="email" placeholder="yourname@kiet.edu" autocomplete="off" />
+            <div class="error-msg" id="emailError"></div>
+            <button class="btn" id="genBtn">Generate OTP →</button>
+        </div>
+
+        <!-- Step 2: OTP -->
+        <div class="otp-section" id="otpSection">
+            <p class="otp-label">Enter the 4-digit OTP sent to <span id="emailDisplay"></span>
+                <div class="change-email-row">
+                <span>Not you?</span>
+                <span class="link" id="changeEmailBtn">Change email</span>
+            </div>
+            
+        </p>
+            <div class="otp-boxes">
+                <input class="otp-box" id="o0" maxlength="1" inputmode="numeric" pattern="[0-9]" />
+                <input class="otp-box" id="o1" maxlength="1" inputmode="numeric" pattern="[0-9]" />
+                <input class="otp-box" id="o2" maxlength="1" inputmode="numeric" pattern="[0-9]" />
+                <input class="otp-box" id="o3" maxlength="1" inputmode="numeric" pattern="[0-9]" />
+            </div>
+            <div class="error-msg" id="otpError"></div>
+            <div class="resend">Didn't receive it? <span id="resendBtn">Resend OTP</span></div>
+            <button class="btn locked" id="continueBtn">Continue →</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const validateEmail = (email) => email.trim().toLowerCase().endsWith("@kiet.edu");
+
+    const emailEl   = document.getElementById("email");
+    const emailErr  = document.getElementById("emailError");
+    const genBtn    = document.getElementById("genBtn");
+    const emailStep = document.getElementById("emailStep");
+    const otpSec    = document.getElementById("otpSection");
+    const emailDisp = document.getElementById("emailDisplay");
+    const otpBoxes  = Array.from(document.querySelectorAll(".otp-box"));
+    const otpErr    = document.getElementById("otpError");
+    const contBtn   = document.getElementById("continueBtn");
+    const resendBtn = document.getElementById("resendBtn");
+
+    let mockOtp = "";
+
+    const generateOtp = () => String(Math.floor(1000 + Math.random() * 9000));
+
+    genBtn.addEventListener("click", () => {
+        emailErr.textContent = "";
+        if (!validateEmail(emailEl.value)) {
+            emailErr.textContent = "Only @kiet.edu emails are allowed.";
+            emailEl.focus();
+            return;
+        }
+        mockOtp = generateOtp();
+        console.log("DEV OTP:", mockOtp);
+        emailDisp.textContent = emailEl.value.trim().toLowerCase();
+        emailStep.style.opacity = "0";
+        setTimeout(() => {
+            emailStep.style.display = "none";
+            otpSec.classList.add("show");
+            otpBoxes[0].focus();
+        }, 220);
+    });
+
+    emailEl.addEventListener("input", () => {
+        if (validateEmail(emailEl.value)) emailErr.textContent = "";
+    });
+
+    otpBoxes.forEach((box, i) => {
+        box.addEventListener("keydown", (e) => {
+            if (e.key === "Backspace") {
+                if (!box.value && i > 0) {
+                    otpBoxes[i - 1].value = "";
+                    otpBoxes[i - 1].classList.remove("filled", "success", "error-box");
+                    otpBoxes[i - 1].focus();
+                } else {
+                    box.value = "";
+                    box.classList.remove("filled", "success", "error-box");
+                }
+                otpErr.textContent = "";
+                lockContinue();
+                e.preventDefault();
+            }
+            if (e.key === "ArrowLeft"  && i > 0) otpBoxes[i - 1].focus();
+            if (e.key === "ArrowRight" && i < 3) otpBoxes[i + 1].focus();
+        });
+
+        box.addEventListener("input", () => {
+            const val = box.value.replace(/\D/g, "").slice(-1);
+            box.value = val;
+            otpErr.textContent = "";
+            if (val) {
+                box.classList.add("filled");
+                box.classList.remove("error-box");
+                if (i < 3) otpBoxes[i + 1].focus();
+            } else {
+                box.classList.remove("filled", "success");
+            }
+            checkAllFilled();
+        });
+
+        box.addEventListener("paste", (e) => {
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "");
+            text.split("").slice(0, 4).forEach((ch, idx) => {
+                if (otpBoxes[idx]) {
+                    otpBoxes[idx].value = ch;
+                    otpBoxes[idx].classList.add("filled");
+                    otpBoxes[idx].classList.remove("error-box");
+                }
+            });
+            otpBoxes[Math.min(text.length, 3)].focus();
+            otpErr.textContent = "";
+            checkAllFilled();
+        });
+    });
+
+    const getOtp = () => otpBoxes.map(b => b.value).join("");
+
+    const lockContinue = () => {
+        contBtn.className = "btn locked";
+        contBtn.textContent = "Continue →";
+    };
+
+    // ✅ FIXED: no auto verify
+    const checkAllFilled = () => {
+        if (getOtp().length === 4) {
+            contBtn.className = "btn"; // unlock
+        } else {
+            lockContinue();
+        }
+    };
+
+    const autoVerify = () => {
+        const entered = getOtp();
+        if (entered === mockOtp) {
+            otpBoxes.forEach(b => { b.classList.add("success"); b.classList.remove("error-box", "filled"); });
+            otpErr.textContent = "";
+            contBtn.className = "btn verified";
+            contBtn.textContent = "✓ Verified — Continuing…";
+            setTimeout(() => {
+                alert("OTP verified! Redirect or submit here.");
+            }, 700);
+        } else {
+            otpBoxes.forEach(b => { b.classList.add("error-box"); b.classList.remove("filled", "success"); });
+            otpErr.textContent = "Incorrect OTP. Please try again.";
+            lockContinue();
+            otpBoxes.forEach(b => b.value = "");
+            otpBoxes[0].focus();
+        }
+    };
+
+    // ✅ NEW: button click verify
+    contBtn.addEventListener("click", () => {
+        if (getOtp().length === 4) {
+            autoVerify();
+        } else {
+            otpErr.textContent = "Please enter complete OTP.";
+        }
+    });
+
+    document.getElementById("changeEmailBtn").addEventListener("click", () => {
+        otpBoxes.forEach(b => { b.value = ""; b.className = "otp-box"; });
+        otpErr.textContent = "";
+        lockContinue();
+        mockOtp = "";
+        otpSec.classList.remove("show");
+        emailStep.style.display = "";
+        emailStep.style.opacity = "0";
+        setTimeout(() => { emailStep.style.opacity = "1"; }, 20);
+        emailEl.value = "";
+        emailErr.textContent = "";
+        emailEl.focus();
+    });
+
+    resendBtn.addEventListener("click", () => {
+        mockOtp = generateOtp();
+        console.log("RESENT OTP:", mockOtp);
+        otpBoxes.forEach(b => { b.value = ""; b.className = "otp-box"; });
+        otpErr.textContent = "";
+        lockContinue();
+        otpBoxes[0].focus();
+        const orig = resendBtn.textContent;
+        resendBtn.textContent = "Sent!";
+        setTimeout(() => resendBtn.textContent = orig, 2000);
+    });
+</script>
+</body>
+</html>
